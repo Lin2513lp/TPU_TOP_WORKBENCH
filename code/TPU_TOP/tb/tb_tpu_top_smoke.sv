@@ -12,12 +12,19 @@ module tb_tpu_top_smoke;
     always #5 ahb_clk=~ahb_clk;
     logic sys_rst_n=0,dft_glb_gt_se=0,dft_mode=0,dft_lgc_rst_n=1;
     // AHB-Lite: 12 ports.
-    logic hsel=0,hwrite=0,hreadyin=1;
+    logic hsel=0,hwrite=0;
+    wire hreadyin;
     logic [2:0] hsize=3'b010,hburst=3'b000;
     logic [31:0] haddr=0,hwdata=0;
     logic [1:0] htrans=2'b00;
     logic [3:0] hprot=0;
     wire hready,hresp;
+    logic ahb_data_selected;
+    always_ff @(posedge ahb_clk or negedge sys_rst_n) begin
+        if (!sys_rst_n) ahb_data_selected <= 0;
+        else if (hreadyin) ahb_data_selected <= hsel && htrans[1];
+    end
+    assign hreadyin = ahb_data_selected ? hready : 1'b1;
     wire [31:0] hrdata;
     // Input AXI stream: 9 ports.
     logic rd_tvalid=0,rd_tlast=0,rd_tid=0,rd_tdest=0,rd_tuser=0;
@@ -100,17 +107,24 @@ module tb_tpu_top_smoke;
         if(!ok)$fatal(1,"TPU_TOP_SMOKE_FAIL %s at %0t",label,$time);
     endtask
 
-    // Existing slave: IDLE wake, address capture, then data completion.
+    clocking ahb_sample @(posedge ahb_clk);
+        default input #1step;
+        input hreadyin, hresp, hrdata, ahb_data_selected;
+    endclocking
+
     // HADDR is a byte address; the helper argument is a register word index.
     task automatic ahb_transfer(input bit write_access,input int word_address,
                                 input logic[31:0] data,output logic[31:0] value);
         @(negedge ahb_clk);
-        hsel=1;htrans=2'b10;haddr=32'(word_address*4);hwrite=write_access;hwdata=data;
-        @(posedge ahb_clk);@(posedge ahb_clk);#0.1;
-        check(hready&&!hresp,"legal AHB word transfer");value=hrdata;
-        @(negedge ahb_clk);hsel=0;htrans=0;
-        @(posedge ahb_clk);#0.1;
-        @(posedge ahb_clk);#0.1;
+        hsel=1;htrans=2'b10;haddr=32'(word_address*4);hwrite=write_access;
+        do @(ahb_sample); while (ahb_sample.hreadyin !== 1'b1);
+        @(negedge ahb_clk);
+        hsel=0;htrans=2'b00;hwrite=0;hwdata=data;
+        do @(ahb_sample); while (ahb_sample.hreadyin !== 1'b1);
+        check(ahb_sample.ahb_data_selected && !ahb_sample.hresp,"legal AHB word transfer");
+        value=ahb_sample.hrdata;
+        // Retain the software pacing used by the original smoke stimulus.
+        repeat (2) @(ahb_sample);
     endtask
     task automatic write_reg(input int address,input logic[31:0] value);
         logic[31:0] unused_value;

@@ -1,6 +1,6 @@
 {
   "workbench": "TPU_TOP_WORKBENCH.html",
-  "workbenchSha256": "c367ce3fc6c5de56d93754ae33e302a6c4cca9ca5bf5a42fef698a98288e095c",
+  "workbenchSha256": "82c664432bd1e21707d2f2d710ad5f078ec8afbf964a3a3658c0b19257ac6493",
   "revision": "0.9",
   "sources": [
     {
@@ -10,8 +10,8 @@
     },
     {
       "name": "AHB_SLAVE/ahb_slave.sv",
-      "sha256": "1d624c4866f40e7dcc124859776e011c9be1cd21c00d3d7be0203cec45b5cdc5",
-      "bytes": 8757
+      "sha256": "75745ac7b33cff14870c745c17ee8d74bdd8953185558ef29d41beab09ffc371",
+      "bytes": 6892
     },
     {
       "name": "TPU_CTRL/rtl/reg_list.sv",
@@ -135,8 +135,8 @@
     },
     {
       "name": "TPU_TOP/tb/tb_tpu_top_smoke.sv",
-      "sha256": "4157e6fe5ceb95de13687200e0180ee9008c184e2b171c76305c9f479e8a2027",
-      "bytes": 10794
+      "sha256": "55f839c81c19973fb470b1fa4d374e447007aaea298d09252b5f86e2e00e981b",
+      "bytes": 11343
     }
   ]
 }

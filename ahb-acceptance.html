@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AHB 修复与 TC06 验收</title><style>body{font:16px/1.65 system-ui;color:#172842;background:#f5f7fb;margin:0}main{max-width:860px;margin:auto;padding:24px}table{width:100%;border-collapse:collapse;background:white}td,th{border-bottom:1px solid #dbe3ee;padding:10px;text-align:left;vertical-align:top}pre{background:#142239;color:#edf5ff;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}code{overflow-wrap:anywhere}</style></head><body><main><h1>AHB 修复与 TC06 验收</h1><p>2026-12-14 · 正式共享工程 · VCS 实跑</p><p>本项目支持对齐的 32 位单次访问（HSIZE=010、HBURST=SINGLE、HTRANS=NONSEQ）。字节、半字等不支持的请求返回 ERROR。首个接受沿登记地址，下一拍完成读写。空闲和正常访问时 hready 为高。两拍 ERROR 的第一拍为低。保留原有 19 个端口。</p><h2>逐项结果</h2><table><tr><th scope='row'>独立首笔读</th><td>175 ns 接受 H_SIZE 地址，185 ns 读回复位值 3。</td></tr><tr><th scope='row'>独立边界</th><td>连续访问、ERROR 后继续或取消、HREADYIN 拉低时等待均通过。字节与半字的读写各验证一次，均返回两拍 ERROR，无寄存器读写使能，读回原值。</td></tr><tr><th scope='row'>TC01</th><td>seed 7、17、31 通过，实采 AHB 事务分别为 516、507、512 笔，逐轮与预期对上。</td></tr><tr><th scope='row'>TC06</th><td>seed 7 正例与注错自检通过。完成 4 拍输入、7 拍输出、16 个结果位置的比较，故意注错定位到 beat 0、lane 0。</td></tr><tr><th scope='row'>原 SV 冒烟</th><td>通过 111 项检查，输入和输出握手、矩阵结果及一次 START 接受均符合预期。</td></tr><tr><th scope='row'>四个独立 AHB testbench</th><td>单笔读写、连续四笔读、连续四笔写、空洞地址两拍 ERROR 均通过。</td></tr></table><h2>日志摘录</h2><pre>PROBE_EDGE_PIPELINE_PASS A=11223344 B=89abcdef
+PROBE_EDGE_ERROR_CONTINUE_PASS data=55aa11ee
+PROBE_EDGE_ERROR_CANCEL_PASS unchanged=0badc0de
+PROBE_EDGE_HREADYIN_WAIT_PASS wait=2 data=caf0d123
+PROBE_SUBWORD_PASS hsize=0 write=0
+PROBE_SUBWORD_PASS hsize=0 write=1
+PROBE_SUBWORD_PASS hsize=1 write=0
+PROBE_SUBWORD_PASS hsize=1 write=1
+PROBE_EDGES_PASS writes=4
+TPU_TOP_SMOKE_PASS checks=111 rx_beats=4 tx_beats=7 arithmetic_lanes=16 start_edges=1 start_accepts=1
+PASS: tb_ahb_slave (one write + one read)
+PASS: tb_ahb_slave_continuous_read (4 reads)
+PASS: tb_ahb_slave_continuous_write (4 writes)
+PASS: tb_ahb_slave_error (one unmapped address)</pre><p>本次 AHB RTL SHA-256 <code>75745ac7b33cff14870c745c17ee8d74bdd8953185558ef29d41beab09ffc371</code></p><p>验收覆盖项目约定的 32 位单次访问与上表场景。</p></main></body></html>
